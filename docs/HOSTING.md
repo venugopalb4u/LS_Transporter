@@ -5,15 +5,9 @@ As LS Stocks: the website on **Azure Static Web Apps**, the API on **Azure Conta
 ## Once
 
 1. **Neon:** create a project (region Singapore is near India) and copy its connection string. A project of its own, or a database in one you already have, both work; LS Port keeps its tables in the schema `lsport`.
-2. **GitHub:** the repository is https://github.com/venugopalb4u/LS_Tansporter, already set as `origin` of the LS_PORT folder. From that folder:
+2. **GitHub:** the repository is https://github.com/venugopalb4u/LS_Transporter, already set as `origin` of the LS_PORT folder, with the code on `main`.
 
-```
-git add .
-git commit -m "LS Port"
-git push -u origin main
-```
-
-`backend/.env` is not committed. The workflows do nothing on this first push.
+`backend/.env` is not committed. The workflows are skipped until the setup script has run.
 
 3. **Azure:** in PowerShell, in the LS_PORT folder:
 
