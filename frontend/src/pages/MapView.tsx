@@ -16,7 +16,7 @@ export default function MapView({ from, to, line, centre, onTap }: Props) {
 
   useEffect(() => {
     const made = L.map(box.current!).setView(centre ? [centre.lat, centre.lng] : START, 13)
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(made)
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin', attribution: '&copy; OpenStreetMap' }).addTo(made)
     made.on('click', (e) => tap.current({ lat: e.latlng.lat, lng: e.latlng.lng }))
     drawn.current = L.layerGroup().addTo(made)
     map.current = made

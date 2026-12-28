@@ -6,6 +6,7 @@
 
      .\deploy\setup-azure.ps1                 everything (safe to run again)
      .\deploy\setup-azure.ps1 -AdminOnly      only create the admin, or set a new password, on Neon
+     .\deploy\setup-azure.ps1 -SkipAdmin      run again without being asked for the admin password
 #>
 param(
   [string]$NeonUrl = "",
@@ -18,7 +19,8 @@ param(
   [string]$Domain = "port.venustechnosoft.com",
   [int]$MinReplicas = 0,                        # 0 = sleeps when idle (first visit is slow); 1 = always on (costs money)
   [string]$Repo = "",                           # owner/name, found from git when empty
-  [switch]$AdminOnly
+  [switch]$AdminOnly,
+  [switch]$SkipAdmin                           # the admin on Neon is already made
 )
 $ErrorActionPreference = "Stop"
 # Windows PowerShell treats a native program's warnings on stderr as errors when redirected, so relax while probing
@@ -30,6 +32,7 @@ function Quiet([scriptblock]$cmd) {
   $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
   try { return (& $cmd 2>$null) } finally { $ErrorActionPreference = $old }
 }
+function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
 function Check($what) { if ($LASTEXITCODE -ne 0) { throw "$what failed (see the message above)." } }
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -55,13 +58,16 @@ if (-not $AdminOnly) {
 }
 
 # ---- 1. Neon: tables, vehicle types and your admin login ----
+Step "1 of 6: the database on Neon"
 $old = @{ DATABASE_URL = $env:DATABASE_URL; JWT_SECRET = $env:JWT_SECRET; DB_SCHEMA = $env:DB_SCHEMA }
 try {
   $env:DATABASE_URL = $NeonUrl; $env:DB_SCHEMA = $DbSchema; $env:JWT_SECRET = "used-only-while-setting-up-the-database"
   Set-Location (Join-Path $root "backend")
   & $python -m app.prepare; Check "Preparing the Neon database"
-  Write-Host "`nYour admin login for the hosted site (use a strong password, this one is on the internet):"
-  & $python -m app.create_admin; Check "Creating the admin"
+  if (-not $SkipAdmin) {
+    Write-Host "`nYour admin login for the hosted site (use a strong password, this one is on the internet):"
+    & $python -m app.create_admin; Check "Creating the admin"
+  }
 } finally {
   foreach ($name in $old.Keys) { Set-Item "env:$name" $old[$name] }
   Set-Location $root
@@ -69,6 +75,7 @@ try {
 if ($AdminOnly) { return }
 
 # ---- 2. Azure resources (a placeholder image until the first build) ----
+Write-Host "`n== 2 of 6: Azure resources. Can take 5 to 10 minutes; do not close this window" -ForegroundColor Cyan
 az extension add --name containerapp --upgrade -o none
 az provider register --namespace Microsoft.App --wait
 az provider register --namespace Microsoft.OperationalInsights --wait
@@ -93,6 +100,7 @@ if (-not (Probe { az staticwebapp show -n $WebName -g $ResourceGroup })) {
 $webHost = az staticwebapp show -n $WebName -g $ResourceGroup --query defaultHostname -o tsv
 
 # ---- 3. Settings. Secrets live in Azure only; the sign-in secret is made once and kept ----
+Write-Host "`n== 3 of 6: settings and secrets" -ForegroundColor Cyan
 $secrets = @("database-url=$NeonUrl")
 $have = Quiet { az containerapp secret list -n $AppName -g $ResourceGroup --query "[?name=='jwt-secret'].name | [0]" -o tsv }
 if (-not $have -or $have -eq "None") {
@@ -114,6 +122,7 @@ az containerapp secret set -n $AppName -g $ResourceGroup --secrets $secrets -o n
 az containerapp update -n $AppName -g $ResourceGroup --set-env-vars $vars -o none; Check "Saving the settings"
 
 # ---- 4. What GitHub Actions needs to publish ----
+Write-Host "`n== 4 of 6: letting GitHub publish" -ForegroundColor Cyan
 $subId = az account show --query id -o tsv
 $sp = az ad sp create-for-rbac --name "$AppName-github" --role contributor --scopes "/subscriptions/$subId/resourceGroups/$ResourceGroup" --sdk-auth
 Check "Creating the deployment sign-in"
@@ -125,6 +134,7 @@ gh secret set AZURE_STATIC_WEB_APPS_API_TOKEN --repo $Repo --body $webToken; Che
 gh variable set AZURE_READY --repo $Repo --body "true"
 
 # ---- 5. First build of the API ----
+Write-Host "`n== 5 of 6: building the API. Takes a few minutes" -ForegroundColor Cyan
 function RunWorkflow($file) {
   gh workflow run $file --repo $Repo --ref main; Check "Starting $file"
   Start-Sleep 15
@@ -150,6 +160,7 @@ if (-not $ok) { throw "The API does not answer. Log:  az containerapp logs show 
 Write-Host "API is up: $api/api/health"
 
 # ---- 6. The website, pointed at the API ----
+Write-Host "`n== 6 of 6: publishing the website" -ForegroundColor Cyan
 gh variable set API_URL --repo $Repo --body $api
 RunWorkflow deploy-website.yml
 Check "Publishing the website"
