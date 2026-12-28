@@ -45,6 +45,6 @@ The hosted database starts empty apart from the vehicle types and Indresham. Dat
 ## Before villagers use it
 
 - **Registration is open to anyone and mobile numbers are not verified.** Add SMS verification, or watch new accounts in Office > Contacts.
-- **Publish a privacy policy** and a way to delete an account: the site holds phone numbers, addresses and locations.
+- **Privacy policy** (`/privacy`) and account deletion are built. Put your address, email and phone in `frontend/src/business.ts`, have the text checked by a lawyer (DPDP Act), and give Play Store the `/privacy` and `/delete-account` addresses.
 - **Map services:** move off the free public OpenStreetMap servers (`ROUTING_URL`, `GEOCODER_URL`).
 - **Backups:** check how far back your Neon plan can restore, and export the data regularly.

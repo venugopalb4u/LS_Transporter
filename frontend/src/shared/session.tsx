@@ -22,6 +22,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     token.set(null)
+    localStorage.removeItem('lsport_places') // the next person on this phone must not see them
     setMe(null)
   }, [])
 

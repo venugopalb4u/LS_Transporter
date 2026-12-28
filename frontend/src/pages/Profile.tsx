@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/LanguageContext'
 import { msg } from '../i18n/msg'
 import { api, type Me, type Session } from '../shared/api'
@@ -54,6 +55,30 @@ export default function Profile() {
         </form>
       )}
       <button className="quiet" onClick={signOut}>{t('Sign out')}</button>
+      <Link to="/privacy">{t('Privacy policy')}</Link>
+      {!me!.is_admin && <DeleteAccount />}
     </>
+  )
+}
+
+function DeleteAccount() {
+  const { t } = useLanguage()
+  const { signOut } = useSession()
+  const [open, setOpen] = useState(false)
+  const [pin, setPin] = useState('')
+  const form = useSubmit()
+  if (!open) return <button className="link danger" onClick={() => setOpen(true)}>{t('Delete my account')}</button>
+  return (
+    <form noValidate className="card warn" onSubmit={(e) => form.submit(e, { pin: checks.required(pin) }, async () => {
+      await api('/auth/delete', 'POST', { pin })
+      signOut()
+    })}>
+      <h2>{t('Delete my account')}</h2>
+      <p>{t('This cannot be undone. Your details are removed and you are signed out.')}</p>
+      <Field label="Enter your PIN" error={form.errors.pin} value={pin} onChange={(e) => setPin(e.target.value)} {...pinInput} />
+      <FormError message={form.message} />
+      <button className="delete" disabled={form.busy}>{t('Delete for ever')}</button>
+      <button type="button" className="quiet" onClick={() => (setOpen(false), setPin(''))}>{t('Keep my account')}</button>
+    </form>
   )
 }

@@ -12,6 +12,7 @@ from ...core.fields import Language, Mobile, Name, Pin, Short
 from ...core.ratelimit import limit
 from ...core.security import create_token, hash_secret, verify_secret
 from ..users.models import User, Village
+from ..users.removal import delete_account
 
 router = APIRouter()
 
@@ -116,3 +117,17 @@ def change_pin(data: ChangePin, user: User = Depends(current_user), db: Session 
     audit(db, "pin.changed", user)
     db.commit()
     return signed_in(user)  # the old token stopped working with the old PIN
+
+
+class Confirm(BaseModel):
+    pin: str
+
+
+@router.post("/auth/delete", dependencies=[Depends(limit("delete", 10, 600))])
+def delete_me(data: Confirm, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.is_admin:
+        raise HTTPException(400, "The admin account cannot be deleted")
+    if not verify_secret(data.pin, user.pin_hash):
+        raise HTTPException(400, "The PIN is wrong")
+    delete_account(db, user.id, user)
+    return {"ok": True}

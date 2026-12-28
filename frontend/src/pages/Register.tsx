@@ -27,6 +27,7 @@ export default function Register() {
         <Field label="Mobile number" error={form.errors.mobile} value={mobile} onChange={(e) => setMobile(e.target.value)} {...mobileInput} />
         <Field label="Choose a PIN (4 to 6 digits)" error={form.errors.pin} value={pin} onChange={(e) => setPin(e.target.value)} {...pinInput} />
         <p className="muted">{t('Your number is shown to the other person only after a booking is accepted.')}</p>
+        <p className="muted">{t('By registering you agree to our')} <Link to="/privacy">{t('Privacy policy')}</Link></p>
         <FormError message={form.message} />
         <button disabled={form.busy}>{t('Register')}</button>
       </form>

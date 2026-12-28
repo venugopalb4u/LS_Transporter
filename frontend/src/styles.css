@@ -79,3 +79,7 @@ input.small { width: 90px; }
 .distance { font-size: 1.2rem; }
 .distance small { display: block; font-size: .8rem; }
 .card.bare { padding: 0; border: 0; }
+.policy { max-width: 640px; margin: 0 auto; padding: 16px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+.policy ul { padding-left: 20px; }
+.policy li { margin-top: 6px; }
+button.delete { background: var(--bad); border-color: var(--bad); color: var(--card); }

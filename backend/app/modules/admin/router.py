@@ -20,6 +20,7 @@ from ..fleet.router import (Busy, Slot, VehicleEdit, VehicleNew, balance, change
 from ..messages.models import Message
 from ..messages.service import configured
 from ..users.models import User, Village
+from ..users.removal import GONE_MOBILE, GONE_VEHICLE, delete_account
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(admin)])
 
@@ -64,7 +65,7 @@ def get(db: Session, model, row_id: int, message: str):
 def summary(db: Session = Depends(get_db)):
     count = lambda *where, of: db.scalar(select(func.count()).select_from(of).where(*where))
     return {
-        "users": count(of=User),
+        "users": count(~User.mobile.startswith(GONE_MOBILE), of=User),
         "vehicles": count(Vehicle.status == "approved", of=Vehicle),
         "pending": count(Vehicle.status == "pending", of=Vehicle),
         "bookings": count(of=Booking),
@@ -79,6 +80,7 @@ def vehicles(db: Session = Depends(get_db)):
     rows = db.execute(
         select(Vehicle, User, Village, VehicleType).join(User, User.id == Vehicle.owner_id)
         .join(Village, Village.id == Vehicle.village_id).join(VehicleType, VehicleType.id == Vehicle.type_id)
+        .where(~Vehicle.reg_no.startswith(GONE_VEHICLE))
         .order_by((Vehicle.status != "pending"), Vehicle.id.desc()).limit(300)).all()
     return [{"id": v.id, "reg_no": v.reg_no, "title": v.title, "rate": v.rate, "status": v.status,
              "owner": u.full_name, "mobile": u.mobile, "village": village_view(place), "type": type_view(kind)}
@@ -120,7 +122,8 @@ def set_status(vehicle_id: int, data: Status, user: User = Depends(admin), db: S
 
 @router.get("/users")
 def users(q: str = "", db: Session = Depends(get_db)):
-    query = select(User, Village).outerjoin(Village, Village.id == User.village_id).order_by(User.full_name).limit(100)
+    query = (select(User, Village).outerjoin(Village, Village.id == User.village_id)
+             .where(~User.mobile.startswith(GONE_MOBILE)).order_by(User.full_name).limit(100))
     if q.strip():
         term = q.strip()[:50]
         query = query.where(or_(User.full_name.icontains(term, autoescape=True), User.mobile.contains(term, autoescape=True),
@@ -132,6 +135,8 @@ def users(q: str = "", db: Session = Depends(get_db)):
 
 def member(db: Session, user_id: int) -> User:
     person = get(db, User, user_id, "Person not found")
+    if person.mobile.startswith(GONE_MOBILE):
+        raise HTTPException(404, "Person not found")
     if person.is_admin:
         raise HTTPException(400, "Use reset-admin-password.cmd for the admin")
     return person
@@ -152,6 +157,13 @@ def set_active(user_id: int, data: Active, user: User = Depends(admin), db: Sess
     person.is_active = data.is_active
     audit(db, "user.active" if data.is_active else "user.stopped", user, person.mobile)
     db.commit()
+    return {"ok": True}
+
+
+# for someone who asks by phone; the office confirms who is calling first
+@router.post("/users/{user_id}/delete")
+def delete_user(user_id: int, user: User = Depends(admin), db: Session = Depends(get_db)):
+    delete_account(db, user_id, user)
     return {"ok": True}
 
 

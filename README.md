@@ -4,6 +4,8 @@ Book bikes, autos, tractor trolleys, harvesters and JCBs in villages, in Telugu,
 
 Hosting on Azure and Neon with HTTPS: [docs/HOSTING.md](docs/HOSTING.md).
 
+Privacy policy at `/privacy`, account deletion at `/delete-account`. Fill in the operator's contact details in `frontend/src/business.ts`.
+
 Idea, analysis and plan: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
 ## First-time setup

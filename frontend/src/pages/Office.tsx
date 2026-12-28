@@ -146,7 +146,19 @@ function ContactCard({ contact: c, onChange }: { contact: Contact; onChange: () 
   const [pin, setPin] = useState('')
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [sure, setSure] = useState(false)
   const form = useSubmit()
+  const remove = async () => {
+    if (!sure) return setSure(true)
+    try {
+      await api(`/admin/users/${c.id}/delete`, 'POST')
+      onChange()
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e
+      setError(e.message)
+      setSure(false)
+    }
+  }
   const toggle = async () => {
     try {
       await api(`/admin/users/${c.id}/active`, 'POST', { is_active: !c.is_active })
@@ -166,6 +178,8 @@ function ContactCard({ contact: c, onChange }: { contact: Contact; onChange: () 
           <button className="quiet" onClick={toggle}>{t(c.is_active ? 'Stop account' : 'Open account')}</button>
         </div>
       )}
+      {!c.is_admin && <button className="link danger" onClick={remove}>{t(sure ? 'Tap again to delete for ever' : 'Delete account')}</button>}
+      {sure && <small className="muted">{t('Do this only when the person has asked and you have confirmed who they are.')}</small>}
       {resetting && (
         <form noValidate onSubmit={(e) => form.submit(e, { pin: checks.pin(pin) }, async () => {
           await api(`/admin/users/${c.id}/pin`, 'POST', { pin })

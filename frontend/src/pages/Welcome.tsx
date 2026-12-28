@@ -35,6 +35,7 @@ export default function Welcome() {
       </ol>
       <Link className="button huge" to="/register">{t('New here? Register')}</Link>
       <Link className="button quiet" to="/login">{t('Sign in')}</Link>
+      <Link to="/privacy">{t('Privacy policy')}</Link>
     </div>
   )
 }
