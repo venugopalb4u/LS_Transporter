@@ -1,0 +1,9 @@
+{
+  "name": "LS Port",
+  "short_name": "LS Port",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a1727",
+  "theme_color": "#0f6b4f",
+  "icons": [{ "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
